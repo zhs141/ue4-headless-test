@@ -16,7 +16,6 @@ jobs:
 
       - name: Report runner specs
         run: |
-          echo "## Runner specs" >> "$GITHUB_STEP_SUMMARY"
           {
             echo '```'
             echo "nproc: $(nproc)"
@@ -24,7 +23,7 @@ jobs:
             df -h /
             lscpu | sed -n '1,25p'
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Probe official UE4.27 container access
         run: |
@@ -32,18 +31,17 @@ jobs:
           docker manifest inspect ghcr.io/epicgames/unreal-engine:dev-4.27 \
             > /tmp/ue4_manifest.json 2> /tmp/ue4_manifest.err
           rc=$?
-          echo "manifest_rc=$rc" >> "$GITHUB_STEP_SUMMARY"
+          echo "manifest_rc=$rc"
           if [ "$rc" -ne 0 ]; then
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "**BLOCKED: official UE 4.27 container image is not accessible from this runner.**" >> "$GITHUB_STEP_SUMMARY"
-            echo "It requires a GitHub account linked to an Epic Games account, plus GHCR access." >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            sed -n '1,20p' /tmp/ue4_manifest.err >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            echo "probe_result=BLOCKED_NEED_EPIC_LINK" >> "$GITHUB_STEP_SUMMARY"
+            echo "**BLOCKED: official UE 4.27 container image is not accessible from this runner.**"
+            echo "It requires a GitHub account linked to an Epic Games account, plus GHCR access."
+            echo '```'
+            sed -n '1,20p' /tmp/ue4_manifest.err
+            echo '```'
+            echo "probe_result=BLOCKED_NEED_EPIC_LINK"
           else
-            echo "official UE4.27 manifest is accessible" >> "$GITHUB_STEP_SUMMARY"
-            echo "probe_result=MANIFEST_OK" >> "$GITHUB_STEP_SUMMARY"
-            head -c 1200 /tmp/ue4_manifest.json >> "$GITHUB_STEP_SUMMARY" || true
+            echo "official UE4.27 manifest is accessible"
+            echo "probe_result=MANIFEST_OK"
+            head -c 1200 /tmp/ue4_manifest.json || true
           fi
           exit 0
